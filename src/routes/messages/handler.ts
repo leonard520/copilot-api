@@ -26,12 +26,15 @@ export async function handleCompletion(c: Context) {
   await checkRateLimit(state)
 
   const anthropicPayload = await c.req.json<AnthropicMessagesPayload>()
-  consola.debug("Anthropic request payload:", JSON.stringify(anthropicPayload))
+  consola.debug(
+    "Anthropic request payload:",
+    JSON.stringify(anthropicPayload, null, 2),
+  )
 
   const openAIPayload = translateToOpenAI(anthropicPayload)
   consola.debug(
     "Translated OpenAI request payload:",
-    JSON.stringify(openAIPayload),
+    JSON.stringify(openAIPayload, null, 2),
   )
 
   if (state.manualApprove) {
@@ -43,12 +46,12 @@ export async function handleCompletion(c: Context) {
   if (isNonStreaming(response)) {
     consola.debug(
       "Non-streaming response from Copilot:",
-      JSON.stringify(response).slice(-400),
+      JSON.stringify(response, null, 2),
     )
     const anthropicResponse = translateToAnthropic(response)
     consola.debug(
       "Translated Anthropic response:",
-      JSON.stringify(anthropicResponse),
+      JSON.stringify(anthropicResponse, null, 2),
     )
     return c.json(anthropicResponse)
   }
@@ -63,7 +66,9 @@ export async function handleCompletion(c: Context) {
     }
 
     for await (const rawEvent of response) {
-      consola.debug("Copilot raw stream event:", JSON.stringify(rawEvent))
+      if (!state.suppressStreamLogs) {
+        consola.debug("Copilot raw stream event:", JSON.stringify(rawEvent))
+      }
       if (rawEvent.data === "[DONE]") {
         break
       }
@@ -76,7 +81,9 @@ export async function handleCompletion(c: Context) {
       const events = translateChunkToAnthropicEvents(chunk, streamState)
 
       for (const event of events) {
-        consola.debug("Translated Anthropic event:", JSON.stringify(event))
+        if (!state.suppressStreamLogs) {
+          consola.debug("Translated Anthropic event:", JSON.stringify(event))
+        }
         await stream.writeSSE({
           event: event.type,
           data: JSON.stringify(event),

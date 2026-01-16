@@ -25,6 +25,7 @@ interface RunServerOptions {
   claudeCode: boolean
   showToken: boolean
   proxyEnv: boolean
+  suppressStreamLogs: boolean
 }
 
 export async function runServer(options: RunServerOptions): Promise<void> {
@@ -46,6 +47,7 @@ export async function runServer(options: RunServerOptions): Promise<void> {
   state.rateLimitSeconds = options.rateLimit
   state.rateLimitWait = options.rateLimitWait
   state.showToken = options.showToken
+  state.suppressStreamLogs = options.suppressStreamLogs
 
   await ensurePaths()
   await cacheVSCodeVersion()
@@ -184,6 +186,13 @@ export const start = defineCommand({
       default: false,
       description: "Initialize proxy from environment variables",
     },
+    "suppress-stream-logs": {
+      alias: "q",
+      type: "boolean",
+      default: false,
+      description:
+        "Suppress streaming intermediate log messages (only show final results)",
+    },
   },
   run({ args }) {
     const rateLimitRaw = args["rate-limit"]
@@ -202,6 +211,7 @@ export const start = defineCommand({
       claudeCode: args["claude-code"],
       showToken: args["show-token"],
       proxyEnv: args["proxy-env"],
+      suppressStreamLogs: args["suppress-stream-logs"],
     })
   },
 })

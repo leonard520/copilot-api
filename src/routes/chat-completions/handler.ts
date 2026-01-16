@@ -18,7 +18,7 @@ export async function handleCompletion(c: Context) {
   await checkRateLimit(state)
 
   let payload = await c.req.json<ChatCompletionsPayload>()
-  consola.debug("Request payload:", JSON.stringify(payload).slice(-400))
+  consola.debug("Request payload:", JSON.stringify(payload, null, 2))
 
   // Find the selected model
   const selectedModel = state.models?.data.find(
@@ -57,7 +57,9 @@ export async function handleCompletion(c: Context) {
   consola.debug("Streaming response")
   return streamSSE(c, async (stream) => {
     for await (const chunk of response) {
-      consola.debug("Streaming chunk:", JSON.stringify(chunk))
+      if (!state.suppressStreamLogs) {
+        consola.debug("Streaming chunk:", JSON.stringify(chunk))
+      }
       await stream.writeSSE(chunk as SSEMessage)
     }
   })
